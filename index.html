@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
+<title>Presentation</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f9f8f1;color:#0c3540;display:grid;min-height:100vh;min-height:100dvh;place-items:center;padding:28px;font:16px/1.55 system-ui,sans-serif}
+main{width:min(100%,430px)}h1{font:normal clamp(28px,4vw,37px)/1.15 Georgia,serif;letter-spacing:-.025em}
+progress{width:100%;height:.4rem;accent-color:#126960;border:0;background:#d8e5dd;border-radius:8px;overflow:hidden}
+progress::-webkit-progress-bar{background:#d8e5dd}progress::-webkit-progress-value{background:#126960}
+button{background:#126960;color:#fff;border:none;border-radius:5px;font:inherit;padding:10px 22px;cursor:pointer}
+</style></head>
+<body>
+<main role="status"><h1>Open the complete link</h1><p>Use the full link you received, including the part after the # sign.</p><progress hidden max="100" aria-label="Download"></progress><button type="button" hidden>Try again</button><noscript>Enable JavaScript to open these slides.</noscript></main>
+<script>
+(async()=>{
+ const h=document.querySelector('h1'),p=document.querySelector('p'),bar=document.querySelector('progress'),button=document.querySelector('button');
+ const read=()=>location.hash.match(/^#([A-Za-z0-9_-]{43})(?:\.(10|[1-9]))?$/);
+ const reload=()=>location.reload();
+ addEventListener('hashchange',reload);
+ const m=read();
+ if(!m)return;
+ if(!isSecureContext||!window.crypto?.subtle||!window.DecompressionStream){
+  h.textContent='Open in a current browser';p.textContent='Use the complete HTTPS link in a current version of Safari, Chrome, Firefox or Edge.';return
+ }
+ h.textContent='Opening the presentation…';p.textContent='Loading slides and 3D models.';bar.hidden=false;
+ try{
+  const key=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')+'='),x=>x.charCodeAt(0));
+  const k=await crypto.subtle.importKey('raw',key,{name:'AES-GCM'},false,['decrypt']);
+  const result=await fetch('./media.bin?v=4768313f48073aaa5ad9',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!result.ok)throw Error();
+  const bytes=new Uint8Array(6411450),reader=result.body.getReader();
+  let offset=0;bar.value=0;
+  while(true){
+   const {value,done}=await reader.read();if(done)break;
+   bytes.set(value,offset);offset+=value.length;bar.value=94*offset/bytes.length
+  }
+  if(offset!==bytes.length)throw Error();
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},k,bytes.slice(12));
+  const stream=new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const doc=await new Response(stream).text();bar.value=100;
+  removeEventListener('hashchange',reload);
+  document.open();document.write(doc);document.close()
+ }catch{
+  h.textContent='The presentation didn’t open';p.textContent='Check the complete link and your connection, then try again.';bar.hidden=true;
+  button.hidden=false;button.onclick=reload
+ }
+})()
+</script></body></html>
