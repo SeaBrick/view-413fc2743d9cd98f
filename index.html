@@ -31,15 +31,15 @@ button{background:#126960;color:#fff;border:none;border-radius:5px;font:inherit;
  try{
   const key=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')+'='),x=>x.charCodeAt(0));
   const k=await crypto.subtle.importKey('raw',key,{name:'AES-GCM'},false,['decrypt']);
-  const result=await fetch('./media.bin?v=4768313f48073aaa5ad9',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+  const result=await fetch('./media.bin?v=78ff7e01150c360e13c9',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
   if(!result.ok)throw Error();
-  const bytes=new Uint8Array(6411450),reader=result.body.getReader();
+  const expected=Number(result.headers.get('Content-Length'))||6411570,reader=result.body.getReader(),buffers=[];
   let offset=0;bar.value=0;
   while(true){
    const {value,done}=await reader.read();if(done)break;
-   bytes.set(value,offset);offset+=value.length;bar.value=94*offset/bytes.length
+   buffers.push(value);offset+=value.length;bar.value=Math.min(94,94*offset/expected)
   }
-  if(offset!==bytes.length)throw Error();
+  const bytes=new Uint8Array(await new Blob(buffers).arrayBuffer());
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},k,bytes.slice(12));
   const stream=new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'));
   const doc=await new Response(stream).text();bar.value=100;
